@@ -1,0 +1,42 @@
+{
+  "cosmosDB.emulator.enabled": true,
+  "cosmosDB.emulator.port": 8081,
+
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": true,
+
+  "files.associations": {
+    "*.cosmosquery": "sql"
+  },
+
+  "github.copilot.chat.codeGeneration.instructions": [
+    { "file": ".github/copilot-instructions.md" }
+  ],
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
+
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/bin": true,
+    "**/obj": true,
+    "**/.cosmos-emulator": true
+  },
+
+  "dotnet-test-explorer.testProjectPath": "**/*Tests.csproj",
+
+  "[csharp]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp"
+  },
+
+  "rest-client.environmentVariables": {
+    "local": {
+      "cosmosEndpoint": "https://localhost:8081",
+      "cosmosKey": "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw=="
+    },
+    "azure": {
+      "cosmosEndpoint": "{{$dotenv COSMOS_ENDPOINT}}",
+      "cosmosKey": "{{$dotenv COSMOS_KEY}}"
+    }
+  }
+}

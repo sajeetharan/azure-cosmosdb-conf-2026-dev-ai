@@ -1,0 +1,30 @@
+# ============================================================
+# Azure Cosmos DB vNext Emulator - Docker Compose
+# ============================================================
+# Usage:
+#   docker compose up -d          # Start emulator
+#   docker compose down            # Stop emulator
+#   docker compose logs -f         # View logs
+#
+# Data Explorer: https://localhost:1234/
+# ============================================================
+
+services:
+  cosmosdb-emulator:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-preview
+    container_name: cosmos-vnext
+    hostname: cosmos-vnext
+    ports:
+      - "8081:8081"       # HTTPS endpoint
+      - "1234:1234"       # Data Explorer
+    environment:
+      - PROTOCOL=https
+      - EXPLORER_PROTOCOL=https
+      - ENABLE_EXPLORER=true
+    healthcheck:
+      test: ["CMD", "curl", "-fk", "https://localhost:1234/"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped

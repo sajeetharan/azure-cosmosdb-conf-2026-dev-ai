@@ -1,0 +1,76 @@
+# ============================================================
+# GitHub Actions: Cosmos DB Integration Tests with Emulator
+# ============================================================
+# This workflow runs integration tests against the Cosmos DB
+# Docker-based emulator in CI. Copy to .github/workflows/
+# ============================================================
+
+name: Cosmos DB Integration Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  DOTNET_VERSION: "9.0.x"
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      cosmos-emulator:
+        image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:latest
+        ports:
+          - 8081:8081
+          - 10250-10255:10250-10255
+        env:
+          AZURE_COSMOS_EMULATOR_PARTITION_COUNT: 5
+          AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE: "127.0.0.1"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Wait for Cosmos DB Emulator
+        run: |
+          echo "Waiting for Cosmos DB Emulator to start..."
+          timeout 120 bash -c '
+            until curl -fsk https://localhost:8081/_explorer/emulator.pem > /dev/null 2>&1; do
+              echo "  Emulator not ready yet, retrying in 3s..."
+              sleep 3
+            done
+          '
+          echo "Emulator is ready!"
+
+      - name: Trust emulator certificate
+        run: |
+          curl -fsk https://localhost:8081/_explorer/emulator.pem > ~/emulatorcert.crt
+          sudo cp ~/emulatorcert.crt /usr/local/share/ca-certificates/cosmos-emulator.crt
+          sudo update-ca-certificates
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Run integration tests
+        run: dotnet test presentation/demo/testing/CosmosDB.Demo.IntegrationTests.csproj --no-build --filter "Category=Integration" --logger "trx;LogFileName=test-results.trx"
+        env:
+          COSMOS_ENDPOINT: "https://localhost:8081"
+          COSMOS_KEY: "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw=="
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/test-results.trx"
